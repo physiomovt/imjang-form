@@ -317,11 +317,13 @@ async function rawDir() {
   try { await store("readwrite", s => s.put(h, "library-raw")); } catch {}   // 기억하지 못하면 다음에 다시 고른다
   return h;
 }
+const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // 휴대폰과 태블릿에는 볼트 폴더가 없어 폴더를 묻지 않고 내려받는다 (iPad는 Mac으로 표시된다)
 let saving = false;
 async function saveRaw(text, base, ext, type, mine) {        // mine: 이미 있는 파일이 이어 쓰던 파일인지 확인하는 함수
   if (saving) return;
   saving = true;
   try {
+    if (phone) { download(text, base + ext, type); say("휴대폰의 다운로드 폴더에 저장함: " + base + ext + " · Mac으로 보내 볼트의 raw/0_Inbox 폴더에 넣으세요."); return; }
     if (!window.showDirectoryPicker) { download(text, base + ext, type); say("이 브라우저는 raw/0_Inbox에 바로 저장할 수 없어 내려받기 폴더에 저장함. 볼트의 raw/0_Inbox 폴더로 옮기세요: " + base + ext); return; }
     const home = await rawDir();
     const dir = home.name === "0_Inbox" ? home : await home.getDirectoryHandle("0_Inbox", { create: true });   // raw를 골랐거나 예전에 기억한 경우에도 0_Inbox에 저장한다
