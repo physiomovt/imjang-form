@@ -280,9 +280,10 @@ function buildTable() {
 const checklist = () => { const v = collect();              // 체크리스트의 구역과 항목
   return [...document.querySelectorAll("section[data-h]")].map(s => ({ h: s.dataset.h, notes: [...s.querySelectorAll("p")].map(p => p.textContent),
     items: [...s.querySelectorAll("input[type=checkbox]")].map(c => ({ on: c.checked, t: c.dataset.t, memo: (v[c.dataset.k + " 비고"] || "").trim() })) })); };
-// 첫 줄은 표(^survey)와 체크리스트로 가는 링크다. 놓이는 자리와 제목 크기는 .obsidian/snippets/imjang.css가 정한다
+// 표의 맨 위 제목 옆에는 체크리스트로, 체크리스트 제목 옆에는 표(^survey)로 가는 링크를 둔다. 표 안에서는 [[ ]]가 링크로 바뀌지 않아 <a>로 적는다. 놓이는 자리와 제목 크기는 .obsidian/snippets/imjang.css가 정한다
+const toList = ' <span class="imjang-nav" style="font-size:var(--font-text-size, 16px); font-weight:normal; color:var(--text-normal)">| <a class="internal-link" data-href="#체크리스트" href="#체크리스트">체크리스트</a> |</span>';
 function buildMd() {                                         // 현장조사서 표와 체크리스트를 md 하나에 담는다. 속성은 넣지 않는다
-  return '<span class="imjang-nav">| [[#^survey|임장 현장조사서]] | [[#체크리스트|체크리스트]] |</span>\n\n' + buildTable() + '\n^survey\n\n---\n\n## 체크리스트\n' + checklist().map(({ h, notes, items }) => "\n### " + h + "\n\n" + notes.map(p => p + "\n\n").join("")
+  return buildTable().replace("차 현장조사서</td>", m => m.replace("</td>", toList + "</td>")) + '\n^survey\n\n---\n\n## 체크리스트\n\n<span class="imjang-nav">| [[#^survey|현장조사서]] |</span>\n' + checklist().map(({ h, notes, items }) => "\n### " + h + "\n\n" + notes.map(p => p + "\n\n").join("")
     + items.map(i => "- [" + (i.on ? "x" : " ") + "] " + i.t + "\n  > 비고: " + i.memo.replace(/\n/g, "\n  > ") + "\n").join("")).join("");
 }
 function buildPaper() {                                      // 인쇄: 첫 쪽은 표, 다음 쪽부터 체크리스트
