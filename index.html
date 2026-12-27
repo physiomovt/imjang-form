@@ -63,6 +63,8 @@ textarea::placeholder, input::placeholder { color: var(--color-hint); opacity: 1
 :focus-visible { --tw-outline-style: solid; }   /* outline-none이 입력 중인 칸의 테두리까지 끄는 것을 막는다 */
 input.bad { outline: 2px solid var(--color-bad) !important; }
 .pick { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* 아이폰과 아이패드는 숨긴 날짜 칸을 코드로 열지 못하므로, 투명한 날짜 칸을 달력 아이콘 위에 덮어 직접 누르게 한다. 글씨가 16px보다 작으면 누를 때 화면이 확대된다 */
+.ios .pick { top: 0; z-index: 1; width: 2.75rem; min-width: 0; height: 100%; margin: 0; font-size: 1rem; -webkit-appearance: none; appearance: none; pointer-events: auto; }
 #nav a[aria-current] { color: var(--color-ink); }   /* 라이트 모드의 바탕색은 위에 있다 */
 :root:not([data-theme=light]) #nav a[aria-current] { color: var(--color-onmarker); background: var(--color-marker);   /* 구역 제목과 같은 노란색 */
   .track { background: rgb(31 27 8 / 0.25); } .fill { background: var(--color-onmarker); } }
@@ -415,11 +417,19 @@ $("new").onclick = () => {                                  // 실수로 지우�
   if (Date.now() - armed > 5000) { armed = Date.now(); say("입력한 내용을 모두 비웁니다. 5초 안에 한 번 더 누르세요."); return; }
   armed = 0; fill({}); cur = { id: "", savedAt: 0 }; autosave(); say("새 양식입니다.");
 };
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+document.documentElement.classList.toggle("ios", ios);
 for (const d of dates) {
   const pick = d.parentNode.querySelector(".pick");
   d.addEventListener("input", e => { if (!(e.inputType || "").startsWith("delete")) d.value = ymd(d.value); if (d.value.length === 10 || !d.value) check(d); else d.classList.remove("bad"); });
   d.addEventListener("blur", () => check(d));
-  d.parentNode.querySelector("button").onclick = () => { pick.value = check(d) ? d.value : ""; try { pick.showPicker(); } catch { d.focus(); } };
+  const sync = () => { pick.value = check(d) ? d.value : ""; };   // 이미 적은 날짜에서 달력을 시작한다
+  if (ios) {
+    const b = d.parentNode.querySelector("button");
+    pick.setAttribute("aria-label", b.getAttribute("aria-label")); pick.removeAttribute("aria-hidden"); b.setAttribute("aria-hidden", "true"); b.tabIndex = -1;
+    for (const t of ["pointerdown", "touchstart"]) pick.addEventListener(t, sync, { passive: true });
+  }
+  d.parentNode.querySelector("button").onclick = () => { sync(); try { pick.showPicker(); } catch { d.focus(); } };
   pick.addEventListener("change", () => { d.value = pick.value; check(d); autosave(); });
 }
 for (const e of fields) e.addEventListener("input", () => { grow(e); autosave(); });
