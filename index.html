@@ -22,6 +22,17 @@
 /* 화면 모드 버튼: 누르면 바뀔 모드의 아이콘만 보여 준다 (다크 모드에서는 해, 라이트 모드에서는 달) */
 #theme { min-width: 2.75rem; } #theme svg { display: block; margin: auto; }
 :root:not([data-theme=light]) #theme .moon, :root[data-theme=light] #theme .sun { display: none; }
+/* 휴대폰: 제목과 버튼 4개를 한 줄에 둔다. 안드로이드에서 글씨나 화면을 크게 설정하면 너비가 280px까지 좁아지므로, 좁을수록 글씨와 간격을 줄인다 */
+@media (max-width: 39.99rem) {
+  body > header { flex-wrap: nowrap; column-gap: 0.25rem; }
+  body > header h1 { flex-shrink: 0; white-space: nowrap; font-size: clamp(1rem, 5.8vw, 1.5rem); }
+  body > header .noprint { flex-wrap: nowrap; margin-right: -0.5rem; }
+  body > header button { position: relative; padding-inline: clamp(0.1875rem, 1.6vw, 0.375rem); white-space: nowrap; font-size: clamp(0.6875rem, 3.5vw, 0.875rem); }
+  #theme { min-width: clamp(1.75rem, 10vw, 2.25rem); }
+  .f.grid > .flex { flex-wrap: wrap; }   /* 임차인, 소유자: 자리가 모자라면 두 줄로 */
+  #bar button { padding-inline: 0.375rem; font-size: clamp(0.8125rem, 4.2vw, 1rem); }
+  body > header button:not([hidden]) ~ button::before { content: ""; position: absolute; left: 0; top: 50%; height: 0.75rem; margin-top: -0.375rem; border-left: 1px solid var(--color-hint); }
+}
 /* 라이트 모드: Tailwind 기본 팔레트의 stone(바탕, 글자), red(강조 글자, 오류), amber(채우는 면), violet(점수, 입력 중인 칸)를 쓴다 */
 :root[data-theme=light] { color-scheme: light;
   --color-ground: #f5f5f4; --color-panel: #ffffff; --color-field: #fafaf9; --color-line: #e7e5e4;   /* stone-100, white, stone-50, stone-200 */
