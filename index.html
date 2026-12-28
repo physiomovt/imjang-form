@@ -335,22 +335,22 @@ function download(text, file, type) {
   const a = document.createElement("a"), u = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" }));
   a.href = u; a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000);
 }
-// 저장은 모두 볼트의 raw/0_Inbox 폴더에 한다. 처음 한 번 0_Inbox 폴더를 고르면 이 브라우저가 기억한다 (Chrome, Edge)
+// 저장은 모두 볼트의 0_Inbox 폴더에 한다. 처음 한 번 0_Inbox 폴더를 고르면 이 브라우저가 기억한다 (Chrome, Edge)
 const store = (mode, fn) => new Promise((ok, no) => {
   const r = indexedDB.open("imjang", 1);
   r.onupgradeneeded = () => r.result.createObjectStore("dir");
   r.onerror = () => no(r.error);
   r.onsuccess = () => { const q = fn(r.result.transaction("dir", mode).objectStore("dir")); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); };
 });
-async function rawDir() {
+async function inboxDir() {
   try {
-    const h = await store("readonly", s => s.get("library-raw"));
+    const h = await store("readonly", s => s.get("library-inbox"));
     if (h && await h.requestPermission({ mode: "readwrite" }) === "granted") { await h.keys().next(); return h; }   // 폴더가 옮겨졌으면 오류가 나서 다시 고른다
   } catch {}
-  say("볼트(Library)의 raw 안에 있는 0_Inbox 폴더를 고르세요.");
-  const h = await showDirectoryPicker({ id: "library-raw", mode: "readwrite" });
-  if (h.name !== "0_Inbox" && h.name !== "raw") throw new Error("wrong-folder");
-  try { await store("readwrite", s => s.put(h, "library-raw")); } catch {}   // 기억하지 못하면 다음에 다시 고른다
+  say("볼트의 0_Inbox 폴더를 고르세요.");
+  const h = await showDirectoryPicker({ id: "library-inbox", mode: "readwrite" });
+  if (h.name !== "0_Inbox") throw new Error("wrong-folder");
+  try { await store("readwrite", s => s.put(h, "library-inbox")); } catch {}   // 기억하지 못하면 다음에 다시 고른다
   return h;
 }
 // 휴대폰과 태블릿에는 볼트 폴더가 없어 폴더를 묻지 않는다. "데스크톱 사이트"로 연 Android는 Linux로, iPad는 Mac으로 표시되므로 터치로 가려낸다
@@ -363,14 +363,13 @@ async function saveRaw(text, base, ext, type, mine) {        // mine: 이미 있
     if (phone) {                                             // 공유 창(파일에 저장, AirDrop)을 먼저 쓰고, 지원하지 않으면 내려받는다
       const f = new File([text], base + ext, { type });
       if (navigator.canShare?.({ files: [f] })) {
-        try { await navigator.share({ files: [f] }); say("공유 창으로 내보냄: " + f.name + " · Mac에서는 볼트의 raw/0_Inbox 폴더에 넣으세요."); return true; }
+        try { await navigator.share({ files: [f] }); say("공유 창으로 내보냄: " + f.name + " · Mac에서는 볼트의 0_Inbox 폴더에 넣으세요."); return true; }
         catch (e) { if (e.name === "AbortError") throw e; }     // 취소가 아니라 실패면 내려받기로 넘어간다
       }
       download(text, base + ext, type); say("다운로드를 시작함: " + base + ext + " · 파일이 안 보이면 위쪽의 '내용 복사'를 쓰세요."); return;
     }
-    if (!window.showDirectoryPicker) { download(text, base + ext, type); say("이 브라우저는 raw/0_Inbox에 바로 저장할 수 없어 내려받기 폴더에 저장함. 볼트의 raw/0_Inbox 폴더로 옮기세요: " + base + ext); return; }
-    const home = await rawDir();
-    const dir = home.name === "0_Inbox" ? home : await home.getDirectoryHandle("0_Inbox", { create: true });   // raw를 골랐거나 예전에 기억한 경우에도 0_Inbox에 저장한다
+    if (!window.showDirectoryPicker) { download(text, base + ext, type); say("이 브라우저는 0_Inbox에 바로 저장할 수 없어 내려받기 폴더에 저장함. 볼트의 0_Inbox 폴더로 옮기세요: " + base + ext); return; }
+    const dir = await inboxDir();
     let n = base + ext;
     for (let i = 2; ; i++) {                                 // 이어 쓰던 파일이면 덮어쓰고, 이름만 같은 다른 파일이면 번호를 붙인다
       try { const old = await dir.getFileHandle(n); if (mine && mine(await (await old.getFile()).text())) break; } catch (e) { if (e.name === "NotFoundError") break; if (e.name !== "TypeMismatchError") throw e; }
@@ -378,10 +377,10 @@ async function saveRaw(text, base, ext, type, mine) {        // mine: 이미 있
     }
     const w = await (await dir.getFileHandle(n, { create: true })).createWritable();
     await w.write(text); await w.close();
-    say("raw/0_Inbox 폴더에 저장함: " + n);
+    say("0_Inbox 폴더에 저장함: " + n);
     return true;
   } catch (e) {
-    say(e.name === "AbortError" ? "저장을 취소했습니다." : e.message === "wrong-folder" ? "0_Inbox 폴더가 아니어서 저장하지 않았습니다. 다시 눌러 볼트의 raw/0_Inbox 폴더를 고르세요." : "저장하지 못했습니다. 다시 눌러 보세요. (" + e.name + ")");
+    say(e.name === "AbortError" ? "저장을 취소했습니다." : e.message === "wrong-folder" ? "0_Inbox 폴더가 아니어서 저장하지 않았습니다. 다시 눌러 볼트의 0_Inbox 폴더를 고르세요." : "저장하지 못했습니다. 다시 눌러 보세요. (" + e.name + ")");
   } finally { saving = false; }
 }
 const mine = html => {                                       // 다른 곳에서 더 고친 파일이면 savedAt이 달라 덮어쓰지 않는다
